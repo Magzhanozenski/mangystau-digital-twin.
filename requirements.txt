@@ -1,7 +1,12 @@
-numpy
-scipy
-pyyaml
-pytest
-pandapower
-matplotlib
-streamlit
+# Версии, на которых проверены расчёты и приложение (Python 3.13.17). Один файл и для локальной работы,
+# и для Streamlit Community Cloud (берёт requirements.txt из корня репозитория).
+numpy==2.4.6
+scipy==1.18.1
+pandas==2.3.3
+pyyaml==6.0.3
+pandapower==3.5.6
+matplotlib==3.11.2
+streamlit==1.67.0
+altair==6.3.0
+pydeck==0.9.3
+pytest==9.2.0

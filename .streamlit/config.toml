@@ -1,0 +1,10 @@
+# Настройки Streamlit — локально и на Community Cloud (файл должен лежать в корне репозитория).
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
+
+[theme]
+base = "light"
+primaryColor = "#c0392b"
