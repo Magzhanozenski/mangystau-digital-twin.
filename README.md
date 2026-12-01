@@ -49,7 +49,15 @@ docs/           аудит, план работ, журнал решений
 
 ## Как запустить
 
-**Веб-прототип:** открыть `web_prototype/index.html` в браузере.
+**Приложение (Python, шаг 5.1):** из корня репозитория
+
+```
+.venv\Scripts\streamlit run app\streamlit_app.py
+```
+
+Откроется в браузере (http://localhost:8501). Страницы: погода на сутки с P10–P90, нагрузка (модель), допустимый ток ПУЭ / DLR, режим по часам с картой сети, карта риска N-1, превентивные меры, «О модели». Архивные сутки (20.01.2024–31.12.2025) считаются без интернета; «завтра» — по текущему прогнозу Open-Meteo. Расчёт — `twin/day.py`, сверка с экспериментами A и C — `validation/check_app.py`.
+
+**Веб-прототип (JS, старый):** открыть `web_prototype/index.html` в браузере.
 
 **Версия Python: 3.13** (проверено на 3.13.17). На Python 3.15 зависимости не ставятся:
 у pandas нет готовой сборки под эту версию. На Windows окружение создаётся так: `py -V:3.13 -m venv .venv`.
@@ -87,6 +95,7 @@ python experiments/check_exp_b_port.py    # эксперимент B: перен
 python experiments/exp_b_run.py           # эксперимент B → exp_b_results.json
 python experiments/exp_b_report.py        # отчёт и рисунки эксперимента B
 python -m twin.dispatch                   # графики на средние и пиковые сутки (2023 и 2026)
+python validation/check_app.py           # приложение: twin/day.py = эксперименты A и C, pandapower, время → check_app_report.md
 python validation/make_map.py             # проверочная карта → validation/network_map.html
 python -m twin.build_real                 # пересобрать data/network_real.yaml из снимка OSM и документов
 ```
