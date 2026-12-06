@@ -23,8 +23,8 @@ ASM = "🟠 допущение"
 # ---------------- общие элементы ----------------
 def sidebar() -> dict:
     st.sidebar.title("⚡ Мангистау")
-    st.sidebar.caption("Прототип цифрового двойника сети 110–220 кВ. Данные сети — по открытым источникам, "
-                       "многое — допущения (страница «О модели»).")
+    st.sidebar.warning("**Прототип для научной работы, не для оперативного управления.** Данные сети — открытые "
+                       "источники и допущения; нагрузка — модель (страница «О модели»).", icon="🔬")
     src = st.sidebar.radio("Прогноз погоды", ["archive", "live"], key="source",
                            format_func=lambda s: "Архив (любые сутки)" if s == "archive" else "Завтра (Open-Meteo)",
                            help="Архив — прогноз, выпущенный накануне (20.01.2024–31.12.2025); для него есть и "
@@ -42,6 +42,22 @@ def sidebar() -> dict:
                                       value=1.0, key="stress",
                                       help="Условное утяжеление для «что если»: 1,0 — модель нагрузки как есть.")
     return {"day": d, "iso": d.isoformat(), "source": src, "comp": comp, "stress": float(stress)}
+
+
+REPO = "https://github.com/Magzhanozenski/mangystau-digital-twin."
+
+
+def footer():
+    """Указание источников внизу каждой страницы — его требуют лицензии OSM (ODbL) и Open-Meteo (CC BY 4.0)."""
+    st.divider()
+    st.caption(
+        "Схема сети: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), "
+        "[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). "
+        "Погода: [Open-Meteo](https://open-meteo.com/) — прогнозы и реанализ ERA5, "
+        "[CC BY 4.0](https://open-meteo.com/en/licence). "
+        "Подложка карты: © [CARTO](https://carto.com/attributions), © OpenStreetMap. "
+        "Документы о сети — годовые отчёты МРЭК, KEGOC и др. (список — в репозитории). "
+        f"Код и данные: [GitHub]({REPO}). Прототип для научной работы; не для оперативного управления.")
 
 
 def get_inputs(ctx):

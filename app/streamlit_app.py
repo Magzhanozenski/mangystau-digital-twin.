@@ -24,3 +24,4 @@ PAGES = [st.Page(V.page_weather, title="1 · Погода", icon="🌤️", defa
 
 st.session_state["ctx"] = V.sidebar()
 st.navigation(PAGES).run()
+V.footer()
