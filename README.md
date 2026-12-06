@@ -57,6 +57,8 @@ docs/           аудит, план работ, журнал решений
 
 Откроется в браузере (http://localhost:8501). Страницы: погода на сутки с P10–P90, нагрузка (модель), допустимый ток ПУЭ / DLR, режим по часам с картой сети, карта риска N-1, превентивные меры, «О модели». Архивные сутки (20.01.2024–31.12.2025) считаются без интернета; «завтра» — по текущему прогнозу Open-Meteo. Расчёт — `twin/day.py`, сверка с экспериментами A и C — `validation/check_app.py`.
 
+**Онлайн (шаг 5.2):** https://mangystau-twin.streamlit.app — Streamlit Community Cloud, Python 3.13. Если у приложения 12 часов не было посетителей, оно засыпает: откройте адрес и нажмите кнопку пробуждения, запуск занимает около минуты. Первый расчёт суток после пробуждения медленнее, потому что кэш пуст. Проверка доступности: `python validation/check_deploy.py https://mangystau-twin.streamlit.app`.
+
 **Веб-прототип (JS, старый):** открыть `web_prototype/index.html` в браузере.
 
 **Версия Python: 3.13** (проверено на 3.13.17). На Python 3.15 зависимости не ставятся:
@@ -96,6 +98,7 @@ python experiments/exp_b_run.py           # эксперимент B → exp_b_r
 python experiments/exp_b_report.py        # отчёт и рисунки эксперимента B
 python -m twin.dispatch                   # графики на средние и пиковые сутки (2023 и 2026)
 python validation/check_app.py           # приложение: twin/day.py = эксперименты A и C, pandapower, время → check_app_report.md
+python validation/check_deploy.py <адрес> # опубликованное приложение отвечает → check_deploy_report.md (нужен интернет)
 python validation/make_map.py             # проверочная карта → validation/network_map.html
 python -m twin.build_real                 # пересобрать data/network_real.yaml из снимка OSM и документов
 ```
