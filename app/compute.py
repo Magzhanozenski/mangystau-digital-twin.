@@ -16,9 +16,12 @@ warnings.filterwarnings("ignore")
 from twin import day as D  # noqa: E402
 
 TTL = 3600   # текущий прогноз обновляется; архивные сутки от ttl не зависят
+# Размер кэша ограничен, чтобы память на сервере (Community Cloud — от 690 МБ) не росла от разных суток и параметров:
+# одни сутки с N-1 — около 15 МБ сверх импорта (замер 02.12.2026).
+DAYS = 16
 
 
-@st.cache_data(show_spinner="Погода, нагрузка и допустимые токи…", ttl=TTL)
+@st.cache_data(show_spinner="Погода, нагрузка и допустимые токи…", ttl=TTL, max_entries=DAYS)
 def inputs(day_iso: str, source: str) -> dict:
     d = date.fromisoformat(day_iso)
     fc = D.forecast(d, source)
@@ -35,7 +38,7 @@ def _hour_inputs(day_iso, source, comp, stress, h):
     return x, scn
 
 
-@st.cache_data(show_spinner="Режим по часам…", ttl=TTL)
+@st.cache_data(show_spinner="Режим по часам…", ttl=TTL, max_entries=DAYS)
 def regime(day_iso: str, source: str, comp: str, stress: float) -> list[dict]:
     """Нормальная схема по часам: метрики (загрузка — по осторожному DLR M4), напряжения шин, токи линий."""
     out = []
@@ -49,7 +52,7 @@ def regime(day_iso: str, source: str, comp: str, stress: float) -> list[dict]:
     return out
 
 
-@st.cache_data(show_spinner=False, ttl=TTL)
+@st.cache_data(show_spinner=False, ttl=TTL, max_entries=24 * DAYS)
 def n1_hour(day_iso: str, source: str, comp: str, stress: float, h: int) -> dict:
     """N-1 для одного часа (кэш по часам — чтобы показывать ход расчёта)."""
     x = inputs(day_iso, source)
@@ -58,7 +61,7 @@ def n1_hour(day_iso: str, source: str, comp: str, stress: float, h: int) -> dict
     return {k: (v[0] if hasattr(v, "shape") else v) for k, v in r.items()}
 
 
-@st.cache_data(show_spinner=False, ttl=TTL)
+@st.cache_data(show_spinner=False, ttl=TTL, max_entries=24 * DAYS)
 def prevent(day_iso: str, source: str, comp: str, stress: float, h: int, no_shed: bool) -> dict:
     """Превентивные меры для часа: решение по M4, оценка по M4 и (для архивных суток) по «правде»."""
     x, scn = _hour_inputs(day_iso, source, comp, stress, h)

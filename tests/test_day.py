@@ -92,3 +92,25 @@ def test_geometry():
     assert len(g["buses"]) >= len(D.network().buses) - 1      # без координат — только внешняя сеть Атырау
     lat, lon = np.array(list(g["buses"].values())).T
     assert (lat > 40).all() and (lat < 48).all() and (lon > 49).all() and (lon < 58).all()
+
+
+def test_tomorrow_is_local_utc5():
+    """«Завтра» — по местному времени UTC+5, а не по часам сервера (на Community Cloud они в UTC)."""
+    from datetime import datetime, timedelta, timezone
+    from twin import weather as W
+    utc5 = (datetime.now(timezone.utc) + timedelta(hours=5)).replace(tzinfo=None)
+    assert abs((W.local_now() - utc5).total_seconds()) < 60
+    assert D.tomorrow() == W.local_today() + timedelta(days=1)
+
+
+def test_forecast_survives_readonly_disk(tmp_path, monkeypatch):
+    """Если сохранить прогноз нельзя (диск только для чтения), прогноз всё равно возвращается. Сеть не нужна."""
+    import pandas as pd
+    from twin import weather as W
+    df = pd.DataFrame({"time": pd.date_range("2026-01-01", periods=3, freq="h"), "T_c": [1.0, 2.0, 3.0],
+                       "issued": "2026-01-01T00:00"})
+    monkeypatch.setattr(W, "fetch", lambda *a, **k: df)
+    blocker = tmp_path / "not_a_dir"
+    blocker.write_text("файл на месте папки — mkdir упадёт")
+    monkeypatch.setattr(W, "CACHE_DIR", blocker)
+    assert W.forecast("aktau").equals(df)

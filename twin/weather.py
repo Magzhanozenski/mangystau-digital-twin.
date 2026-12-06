@@ -22,7 +22,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -31,6 +31,17 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 POINTS_PATH = ROOT / "data" / "weather_points.yaml"
 CACHE_DIR = ROOT / "data" / "weather"
+# Местное время точек — UTC+5 (Asia/Aqtau, ответ Open-Meteo проверяется на это в parse_response). «Сегодня» и «завтра»
+# считаются по нему, а не по часам компьютера: на сервере (например, Streamlit Community Cloud) часы — в UTC.
+LOCAL_TZ = timezone(timedelta(hours=5))
+
+
+def local_now() -> datetime:
+    return datetime.now(LOCAL_TZ).replace(tzinfo=None)
+
+
+def local_today() -> date:
+    return local_now().date()
 
 URLS = {
     "archive": "https://archive-api.open-meteo.com/v1/archive",
@@ -129,7 +140,7 @@ def _params(p: dict, tz: str, hourly: list[str], **extra) -> dict:
 
 
 def fetch(dataset: str, point_id: str, start: date | None = None, end: date | None = None,
-          forecast_days: int = 3) -> pd.DataFrame:
+          forecast_days: int = 3, timeout: float = 60, retries: int = 3) -> pd.DataFrame:
     """Запрос к Open-Meteo без кэша."""
     pts = load_points()
     p, tz = point(point_id, pts), pts["timezone"]
@@ -141,8 +152,8 @@ def fetch(dataset: str, point_id: str, start: date | None = None, end: date | No
         return parse_response(_request(URLS[dataset], prm), suffix="_previous_day1", model="best_match")
     if dataset == "forecast":
         prm = _params(p, tz, list(VARIABLES), forecast_days=forecast_days)
-        df = parse_response(_request(URLS[dataset], prm), model="best_match")
-        df["issued"] = datetime.now().strftime("%Y-%m-%dT%H:%M")
+        df = parse_response(_request(URLS[dataset], prm, retries=retries, timeout=timeout), model="best_match")
+        df["issued"] = local_now().strftime("%Y-%m-%dT%H:%M")   # местное время UTC+5
         return df
     raise ValueError(dataset)
 
@@ -181,28 +192,33 @@ def history(dataset: str, point_id: str, start: date, end: date, refresh: bool =
     return df[(df.time >= pd.Timestamp(start)) & (df.time < pd.Timestamp(end) + pd.Timedelta(days=1))].reset_index(drop=True)
 
 
-def forecast(point_id: str, days: int = 3) -> pd.DataFrame:
+def forecast(point_id: str, days: int = 3, timeout: float = 60, retries: int = 3) -> pd.DataFrame:
     """Текущий прогноз. Сохраняется в data/weather/forecast/ (не в git).
 
     Без сети возвращается последний сохранённый прогноз; когда он получен — в колонке issued.
+    Если сохранить нельзя (диск только для чтения — например, на сервере), прогноз просто не сохраняется.
     """
     folder = CACHE_DIR / "forecast"
     try:
-        df = fetch("forecast", point_id, forecast_days=days)
+        df = fetch("forecast", point_id, forecast_days=days, timeout=timeout, retries=retries)
     except WeatherUnavailable:
         saved = sorted(folder.glob(f"{point_id}_*.csv"))
         if not saved:
             raise
         return _read_csv(saved[-1])
-    folder.mkdir(parents=True, exist_ok=True)
-    df.to_csv(folder / f"{point_id}_{df['issued'].iloc[0].replace(':', '')}.csv", index=False, float_format="%.6g")
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        df.to_csv(folder / f"{point_id}_{df['issued'].iloc[0].replace(':', '')}.csv", index=False,
+                  float_format="%.6g")
+    except OSError:
+        pass
     return df
 
 
-def tomorrow(point_id: str) -> pd.DataFrame:
-    """24 часа завтрашнего дня из текущего прогноза."""
-    df = forecast(point_id)
-    d = pd.Timestamp(date.today()) + pd.Timedelta(days=1)
+def tomorrow(point_id: str, timeout: float = 60, retries: int = 3) -> pd.DataFrame:
+    """24 часа завтрашнего (по местному времени UTC+5) дня из текущего прогноза."""
+    df = forecast(point_id, timeout=timeout, retries=retries)
+    d = pd.Timestamp(local_today()) + pd.Timedelta(days=1)
     return df[(df.time >= d) & (df.time < d + pd.Timedelta(days=1))].reset_index(drop=True)
 
 

@@ -44,6 +44,7 @@ COMPOSITIONS = {"2023": "состав 2023 (без ГПЭС Жанаозен)", 
 METHODS = {"M1": "ПУЭ без поправки", "M2": "ПУЭ с поправкой на T прогноза", "M3": "DLR по прогнозу (P50)",
            "M4": "осторожный DLR (ветер P10, T и солнце P90)", "truth": "«правда»: DLR по ERA5"}
 DECISION = "M4"          # по какому допустимому току принимаются решения (как в эксперименте C)
+LIVE_TIMEOUT_S = 15      # тайм-аут одного запроса текущего прогноза (×2 попытки)
 WX_COLS = ("T_c", "wind_ms", "wind_dir_deg", "solar_wm2")
 
 # модель нагрузки — те же числа, что в experiments/exp_a_load.py (ДОПУЩЕНИЕ, см. там)
@@ -83,7 +84,8 @@ def forecast(day: date, source: str = "archive") -> dict[str, pd.DataFrame]:
                 raise ValueError(f"архив прогноза — с {ARCHIVE_FIRST:%d.%m.%Y} по {ARCHIVE_LAST:%d.%m.%Y}")
             df = _slice_day(pd.read_csv(WX / "day_ahead" / f"{p}_{day.year}.csv", parse_dates=["time"]), day)
         elif source == "live":
-            df = W.tomorrow(p)
+            # короткий тайм-аут: в приложении лучше быстро сказать «нет сети», чем ждать до 3 минут
+            df = W.tomorrow(p, timeout=LIVE_TIMEOUT_S, retries=2)
             df["time"] = pd.to_datetime(df["time"])
         else:
             raise ValueError(f"неизвестный источник прогноза: {source}")
@@ -379,4 +381,5 @@ def marks_summary() -> dict:
 
 
 def tomorrow() -> date:
-    return date.today() + timedelta(days=1)
+    """Завтра по местному времени (UTC+5), а не по часам сервера."""
+    return W.local_today() + timedelta(days=1)
